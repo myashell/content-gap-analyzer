@@ -1,0 +1,71 @@
+{
+  "intendedThemes": [
+    "B2B SaaS growth strategy",
+    "Founder mental health",
+    "Product-led growth"
+  ],
+  "currentTopics": "I mostly post about startup wins, hiring stories, and occasional product tips. I share a lot of team culture photos and celebration posts.",
+  "naturalTendencies": "Celebrating team wins and sharing behind-the-scenes moments feels effortless. I naturally gravitate toward storytelling about people.",
+  "posts": [
+    {
+      "text": "We just hit $1M ARR! 🎉 Huge shoutout to the team who made this possible. The late nights were worth it.",
+      "image": "team-celebration.png",
+      "category": "B2B SaaS growth strategy",
+      "source": "intended"
+    },
+    {
+      "text": "Hiring tip: hire for slope, not intercept. The best engineers we brought on weren't the most experienced — they were the most curious.",
+      "image": "hiring.png",
+      "category": "Team culture & hiring",
+      "source": "other"
+    },
+    {
+      "text": "Friday team lunch tradition continues. Culture isn't perks — it's how you treat people when things get hard.",
+      "image": "team-lunch.png",
+      "category": "Founder mental health",
+      "source": "intended"
+    },
+    {
+      "text": "Our onboarding flow just got a major upgrade. Activation rate up 23% in two weeks. PLG in action.",
+      "image": "product-dashboard.png",
+      "category": "Product-led growth",
+      "source": "intended"
+    },
+    {
+      "text": "Burnout is real for founders. I took a real weekend off for the first time in 6 months. Highly recommend.",
+      "image": "founder-rest.png",
+      "category": "Founder mental health",
+      "source": "intended"
+    },
+    {
+      "text": "New case study: how we reduced churn 40% with a single onboarding email sequence. Thread 🧵",
+      "image": "growth-chart.png",
+      "category": "Product-led growth",
+      "source": "intended"
+    },
+    {
+      "text": "Celebrating our designer's 1-year anniversary today. People > product, always.",
+      "image": "team-spotlight.png",
+      "category": "Team culture & hiring",
+      "source": "other"
+    },
+    {
+      "text": "Quick PLG tip: your free tier should sell the upgrade, not just limit features. Show value early.",
+      "image": "plg-tip.png",
+      "category": "Product-led growth",
+      "source": "intended"
+    },
+    {
+      "text": "Team offsite recap — trust falls optional, honest feedback sessions mandatory.",
+      "image": "offsite.png",
+      "category": "Founder mental health",
+      "source": "intended"
+    },
+    {
+      "text": "SaaS metric that matters: net revenue retention. We hit 115% this quarter. Here's what we changed.",
+      "image": "metrics.png",
+      "category": "B2B SaaS growth strategy",
+      "source": "intended"
+    }
+  ]
+}
