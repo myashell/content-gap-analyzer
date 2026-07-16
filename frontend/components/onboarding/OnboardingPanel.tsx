@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnalysisResult, GardenBedLayout, PostEntry } from "@/lib/types";
+import { downloadReport } from "@/lib/download-report";
 import ContextStep from "./ContextStep";
 import PostsStep, { postsStepCanSubmit } from "./PostsStep";
 import ResultsStep from "./ResultsStep";
@@ -77,6 +78,17 @@ export default function OnboardingPanel({
 
   const goBack = () => {
     if (step > 1) onStepChange((step - 1) as OnboardingStepId);
+  };
+
+  const handleDownloadReport = () => {
+    if (!result) return;
+    downloadReport({
+      result,
+      intendedThemes,
+      currentTopics,
+      naturalTendencies,
+      posts,
+    });
   };
 
   return (
@@ -174,6 +186,27 @@ export default function OnboardingPanel({
                   ? "Analyzing..."
                   : "Analyze garden"
                 : "Continue"}
+            </button>
+          </footer>
+        )}
+
+        {step === 4 && result && (
+          <footer className="onboarding-footer">
+            <button
+              type="button"
+              onClick={goBack}
+              disabled={loading}
+              className="onboarding-nav-btn onboarding-nav-back"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadReport}
+              disabled={loading}
+              className="onboarding-nav-btn onboarding-nav-next onboarding-download-btn"
+            >
+              Download report
             </button>
           </footer>
         )}

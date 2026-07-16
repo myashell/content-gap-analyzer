@@ -54,10 +54,17 @@ export async function classifyPost(
 }
 
 export async function analyzeContent(formData: FormData): Promise<AnalysisResult> {
-  const res = await fetch(`${API_URL}/api/analyze`, {
-    method: "POST",
-    body: formData,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/analyze`, {
+      method: "POST",
+      body: formData,
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the analysis server at ${API_URL}. Make sure the backend is running.`
+    );
+  }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));

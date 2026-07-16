@@ -38,6 +38,7 @@ const DraggableGarden = forwardRef<DraggableGardenHandle, DraggableGardenProps>(
     const [zoom, setZoom] = useState(1);
     const [dragging, setDragging] = useState(false);
     const [bedDragging, setBedDragging] = useState(false);
+    const [flowerDragging, setFlowerDragging] = useState(false);
     const lastPointer = useRef({ x: 0, y: 0 });
     const containerRef = useRef<HTMLDivElement>(null);
     const panRef = useRef(pan);
@@ -178,20 +179,20 @@ const DraggableGarden = forwardRef<DraggableGardenHandle, DraggableGardenProps>(
       if (!(target instanceof Element)) return false;
       return Boolean(
         target.closest(
-          "button, a, input, textarea, select, .garden-flower, .garden-bed-draggable, .onboarding-panel, .garden-hud, .garden-zoom-controls"
+          "button, a, input, textarea, select, .garden-flower, .garden-flower-draggable, .garden-bed-draggable, .onboarding-panel, .garden-hud, .garden-zoom-controls"
         )
       );
     };
 
     const onPointerDown = (e: React.PointerEvent) => {
-      if (isInteractiveTarget(e.target) || bedDragging) return;
+      if (isInteractiveTarget(e.target) || bedDragging || flowerDragging) return;
       setDragging(true);
       lastPointer.current = { x: e.clientX, y: e.clientY };
       containerRef.current?.setPointerCapture(e.pointerId);
     };
 
     const onPointerMove = (e: React.PointerEvent) => {
-      if (!dragging || bedDragging) return;
+      if (!dragging || bedDragging || flowerDragging) return;
       const dx = e.clientX - lastPointer.current.x;
       const dy = e.clientY - lastPointer.current.y;
       lastPointer.current = { x: e.clientX, y: e.clientY };
@@ -215,7 +216,7 @@ const DraggableGarden = forwardRef<DraggableGardenHandle, DraggableGardenProps>(
 
     const zoomPercent = Math.round(zoom * 100);
 
-    const transformValue = { scale, pan, setBedDragging };
+    const transformValue = { scale, pan, setBedDragging, setFlowerDragging };
 
     return (
       <GardenTransformContext.Provider value={transformValue}>
@@ -239,7 +240,7 @@ const DraggableGarden = forwardRef<DraggableGardenHandle, DraggableGardenProps>(
 
         <div className="garden-hud">
           <p className="garden-hud-title">Content Garden</p>
-          <p className="garden-hud-hint">Drag beds to arrange · Drag map to pan · Scroll to zoom</p>
+          <p className="garden-hud-hint">Drag beds or flowers to arrange · Drag map to pan · Scroll to zoom</p>
         </div>
 
         <div className="garden-zoom-controls">

@@ -1,19 +1,31 @@
-import type { GardenBedLayout, PostEntry } from "@/lib/types";
+import type { GardenBedLayout, GardenFlower, PostEntry } from "@/lib/types";
+import { flowerColorsForBed } from "@/components/garden/garden-utils";
 
-const FLOWER_PALETTE = [
-  { petal: "#e85d9b", center: "#ffd95a", leaf: "#3d9a5c" },
-  { petal: "#f4a24c", center: "#ffe566", leaf: "#3d9a5c" },
-  { petal: "#e76f51", center: "#ffd95a", leaf: "#2d6a4f" },
-  { petal: "#6b9df6", center: "#ffe566", leaf: "#3d9a5c" },
-  { petal: "#c77dff", center: "#ffd95a", leaf: "#3d9a5c" },
-  { petal: "#f8f9fa", center: "#ffd95a", leaf: "#2d6a4f" },
-  { petal: "#ff6b9d", center: "#fff3b0", leaf: "#40916c" },
-  { petal: "#52b788", center: "#ffd95a", leaf: "#1b4332" },
-];
+/** Map a fetched post to the garden bed (theme) it belongs in. */
+export function resolvePostCategory(post: PostEntry, themes: string[]): string | null {
+  if (post.tag?.category) return post.tag.category;
+  if (post.fetchStatus !== "success" || !post.text.trim()) return null;
 
-function colorForCategory(category: string, colorIndex: Record<string, number>) {
-  if (!(category in colorIndex)) colorIndex[category] = Object.keys(colorIndex).length;
-  return FLOWER_PALETTE[colorIndex[category] % FLOWER_PALETTE.length];
+  const text = post.text.toLowerCase();
+  for (const theme of themes) {
+    const tokens = theme
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token.length > 3);
+    if (tokens.length === 0) continue;
+    const hits = tokens.filter((token) => text.includes(token)).length;
+    if (hits >= Math.max(1, Math.ceil(tokens.length * 0.35))) return theme;
+  }
+
+  return null;
+}
+
+function postToFlower(post: PostEntry, category: string): GardenFlower {
+  return {
+    id: post.id,
+    text_preview: post.text.slice(0, 100).replace(/\n/g, " "),
+    category,
+  };
 }
 
 /** Live garden state before full analysis — themes become beds, classified posts become flowers. */
@@ -22,23 +34,23 @@ export function buildPreviewGarden(
   posts: PostEntry[]
 ): GardenBedLayout[] {
   const themes = intendedThemes.map((t) => t.trim()).filter(Boolean);
-  const colorIndex: Record<string, number> = {};
   const postsByCategory = new Map<string, PostEntry[]>();
 
   for (const post of posts) {
-    if (!post.tag) continue;
-    const list = postsByCategory.get(post.tag.category) ?? [];
+    const category = resolvePostCategory(post, themes);
+    if (!category) continue;
+    const list = postsByCategory.get(category) ?? [];
     list.push(post);
-    postsByCategory.set(post.tag.category, list);
+    postsByCategory.set(category, list);
   }
 
-  const bedNames = new Set(themes);
-  for (const category of postsByCategory.keys()) bedNames.add(category);
+  const discovered = Array.from(postsByCategory.keys()).filter((name) => !themes.includes(name));
+  const bedNames = [...themes, ...discovered];
 
-  if (bedNames.size === 0) return [];
+  if (bedNames.length === 0) return [];
 
-  return Array.from(bedNames).map((name) => {
-    const colors = colorForCategory(name, colorIndex);
+  return bedNames.map((name, index) => {
+    const colors = flowerColorsForBed(index);
     const categoryPosts = postsByCategory.get(name) ?? [];
     const isIntended = themes.includes(name);
 
@@ -49,16 +61,12 @@ export function buildPreviewGarden(
       post_count: categoryPosts.length,
       alignment_score: null,
       explanation: categoryPosts.length
-        ? `${categoryPosts.length} post(s) classified here`
-        : "Waiting for posts in this category",
+        ? `${categoryPosts.length} post(s) in this theme`
+        : "Waiting for posts in this theme",
       color_petal: colors.petal,
       color_center: colors.center,
       color_leaf: colors.leaf,
-      flowers: categoryPosts.map((post) => ({
-        id: post.id,
-        text_preview: post.text.slice(0, 100).replace(/\n/g, " "),
-        category: post.tag!.category,
-      })),
+      flowers: categoryPosts.map((post) => postToFlower(post, name)),
     };
   });
 }

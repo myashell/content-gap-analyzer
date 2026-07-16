@@ -17,13 +17,16 @@ class StoredPost:
 
 
 class ChromaStore:
+    COLLECTION_NAME = "content_posts"
+
     def __init__(self) -> None:
-        self._client = chromadb.Client()
-        self._collection = self._client.create_collection(
-            name="content_posts",
+        # Isolated in-memory client per request — no cross-request collection conflicts.
+        self._client = chromadb.EphemeralClient()
+        self._posts: list[StoredPost] = []
+        self._collection = self._client.get_or_create_collection(
+            name=self.COLLECTION_NAME,
             metadata={"hnsw:space": "cosine"},
         )
-        self._posts: list[StoredPost] = []
 
     def add_post(
         self,

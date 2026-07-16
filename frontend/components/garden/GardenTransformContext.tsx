@@ -6,6 +6,7 @@ export interface GardenTransform {
   scale: number;
   pan: { x: number; y: number };
   setBedDragging: (dragging: boolean) => void;
+  setFlowerDragging: (dragging: boolean) => void;
 }
 
 export const GardenTransformContext = createContext<GardenTransform | null>(null);

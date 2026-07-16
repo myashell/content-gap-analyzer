@@ -158,6 +158,25 @@ body {
   filter: brightness(1.12) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.2));
 }
 
+.garden-flower-draggable {
+  cursor: grab;
+  pointer-events: all;
+}
+
+.garden-bed-flowers {
+  pointer-events: all;
+}
+
+.garden-flower-hit {
+  pointer-events: all;
+  cursor: grab;
+}
+
+.garden-flower-draggable.is-dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 4px 8px rgba(45, 106, 79, 0.28));
+}
+
 .garden-bed-draggable {
   cursor: grab;
 }
@@ -171,6 +190,11 @@ body {
   font-family: ui-monospace, "Courier New", monospace;
   font-weight: 600;
   letter-spacing: 0.02em;
+  font-size: 13px;
+}
+
+.garden-bed-label-group {
+  overflow: visible;
 }
 
 @keyframes garden-flower-pop {
@@ -346,6 +370,10 @@ body {
 .onboarding-nav-next {
   background: #2d6a4f;
   color: white;
+}
+
+.onboarding-download-btn:hover:not(:disabled) {
+  background: #245a42;
 }
 
 .onboarding-nav-btn:disabled {

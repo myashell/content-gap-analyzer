@@ -199,6 +199,24 @@ def image_to_data_url(image_bytes: bytes, content_type: str) -> str:
     return f"data:{content_type};base64,{encoded}"
 
 
+def data_url_to_bytes(data_url: str) -> tuple[bytes, str]:
+    cleaned = data_url.strip()
+    if not cleaned.startswith("data:") or "," not in cleaned:
+        raise LinkedInExtractionError("Post image is missing or invalid.")
+
+    header, encoded = cleaned.split(",", 1)
+    content_type = header.removeprefix("data:").split(";", 1)[0] or "image/jpeg"
+    try:
+        image_bytes = base64.b64decode(encoded)
+    except Exception as exc:
+        raise LinkedInExtractionError("Post image could not be decoded.") from exc
+
+    if not image_bytes:
+        raise LinkedInExtractionError("Post image was empty.")
+
+    return image_bytes, content_type
+
+
 def _load_sample_post(image_filename: str) -> ExtractedPost:
     from pathlib import Path
 

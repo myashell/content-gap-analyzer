@@ -4,22 +4,15 @@ from app.models import GardenBedLayout, GardenFlower, ThemeBed
 from app.services.chroma_store import ChromaStore
 
 FLOWER_PALETTE = [
-    {"petal": "#e85d9b", "center": "#ffd95a", "leaf": "#3d9a5c"},
-    {"petal": "#f4a24c", "center": "#ffe566", "leaf": "#3d9a5c"},
-    {"petal": "#e76f51", "center": "#ffd95a", "leaf": "#2d6a4f"},
-    {"petal": "#6b9df6", "center": "#ffe566", "leaf": "#3d9a5c"},
-    {"petal": "#c77dff", "center": "#ffd95a", "leaf": "#3d9a5c"},
-    {"petal": "#f8f9fa", "center": "#ffd95a", "leaf": "#2d6a4f"},
-    {"petal": "#ff6b9d", "center": "#fff3b0", "leaf": "#40916c"},
-    {"petal": "#52b788", "center": "#ffd95a", "leaf": "#1b4332"},
+    {"petal": "#ff5c9a", "center": "#ffd93d", "leaf": "#2f9e5f"},
+    {"petal": "#ff9f43", "center": "#fff3b0", "leaf": "#3d9a5c"},
+    {"petal": "#5b8cff", "center": "#ffe566", "leaf": "#2d8a4e"},
+    {"petal": "#b06cff", "center": "#ffd95a", "leaf": "#40916c"},
+    {"petal": "#ff6b6b", "center": "#fff9c4", "leaf": "#52b788"},
+    {"petal": "#2ec4b6", "center": "#ffd93d", "leaf": "#1b7f5e"},
+    {"petal": "#ffd166", "center": "#f77f00", "leaf": "#3d9a5c"},
+    {"petal": "#f72585", "center": "#ffe566", "leaf": "#2d6a4f"},
 ]
-
-
-def _color_for_category(category: str, color_index: dict[str, int]) -> dict[str, str]:
-    if category not in color_index:
-        color_index[category] = len(color_index)
-    palette = FLOWER_PALETTE[color_index[category] % len(FLOWER_PALETTE)]
-    return palette
 
 
 def build_garden_layout(
@@ -30,11 +23,10 @@ def build_garden_layout(
     for post in store.posts:
         posts_by_category.setdefault(post.category, []).append(post)
 
-    color_index: dict[str, int] = {}
     layouts: list[GardenBedLayout] = []
 
-    for bed in theme_beds:
-        colors = _color_for_category(bed.name, color_index)
+    for index, bed in enumerate(theme_beds):
+        colors = FLOWER_PALETTE[index % len(FLOWER_PALETTE)]
         category_posts = posts_by_category.get(bed.name, [])
         flowers = [
             GardenFlower(

@@ -22,6 +22,7 @@ from app.services.embeddings import embed_post_pair
 from app.services.gap_analysis import analyze_gaps
 from app.services.linkedin_extractor import (
     LinkedInExtractionError,
+    data_url_to_bytes,
     extract_linkedin_post,
     image_to_data_url,
 )
@@ -102,33 +103,56 @@ async def analyze(
     intended_themes: str = Form(...),
     current_topics: str = Form(...),
     natural_tendencies: str = Form(...),
-    post_urls: str = Form(...),
+    posts: str = Form(...),
 ) -> AnalysisResult:
     try:
         themes = json.loads(intended_themes)
-        urls = json.loads(post_urls)
+        post_payload = json.loads(posts)
     except json.JSONDecodeError as exc:
         raise HTTPException(status_code=400, detail=f"Invalid JSON in form fields: {exc}") from exc
 
     if not isinstance(themes, list) or not themes:
         raise HTTPException(status_code=400, detail="intended_themes must be a non-empty JSON array")
-    if not isinstance(urls, list) or not urls:
-        raise HTTPException(status_code=400, detail="post_urls must be a non-empty JSON array")
+    if not isinstance(post_payload, list) or not post_payload:
+        raise HTTPException(status_code=400, detail="posts must be a non-empty JSON array")
 
     theme_list = [str(t).strip() for t in themes if str(t).strip()]
     extracted_posts: list[tuple[str, bytes]] = []
 
-    for idx, url in enumerate(urls):
-        if not url or not str(url).strip():
-            raise HTTPException(status_code=400, detail=f"Post {idx + 1} URL is empty")
-        try:
-            extracted = extract_linkedin_post(str(url))
-        except LinkedInExtractionError as exc:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Post {idx + 1}: {exc}",
-            ) from exc
-        extracted_posts.append((extracted.text, extracted.image_bytes))
+    for idx, post in enumerate(post_payload):
+        if not isinstance(post, dict):
+            raise HTTPException(status_code=400, detail=f"Post {idx + 1} must be an object")
+
+        text = str(post.get("text", "")).strip()
+        image_data_url = str(post.get("image_data_url", "")).strip()
+        linkedin_url = str(post.get("linkedin_url", "")).strip()
+
+        if text and image_data_url:
+            try:
+                image_bytes, _ = data_url_to_bytes(image_data_url)
+            except LinkedInExtractionError as exc:
+                raise HTTPException(status_code=422, detail=f"Post {idx + 1}: {exc}") from exc
+            extracted_posts.append((text, image_bytes))
+            continue
+
+        if linkedin_url:
+            try:
+                extracted = extract_linkedin_post(linkedin_url)
+            except LinkedInExtractionError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Post {idx + 1}: {exc}",
+                ) from exc
+            extracted_posts.append((extracted.text, extracted.image_bytes))
+            continue
+
+        raise HTTPException(
+            status_code=400,
+            detail=f"Post {idx + 1} must include text and image_data_url, or a linkedin_url",
+        )
+
+    if not extracted_posts:
+        raise HTTPException(status_code=400, detail="At least one valid post is required")
 
     logger.info("LLM-judging categories for %d posts", len(extracted_posts))
     classifications = classify_posts_batch(

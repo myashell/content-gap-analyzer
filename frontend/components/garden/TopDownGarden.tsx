@@ -1,17 +1,21 @@
 import type { GardenBedLayout } from "@/lib/types";
 import PixelGardenBed from "./PixelGardenBed";
-import { GARDEN, PALETTE, type BedPositions } from "./garden-utils";
+import { GARDEN, PALETTE, type BedPositions, type FlowerPositions } from "./garden-utils";
 
 interface TopDownGardenProps {
   garden: GardenBedLayout[];
   bedPositions: BedPositions;
+  flowerPositions: FlowerPositions;
   onBedPositionChange: (bedName: string, position: { x: number; y: number }) => void;
+  onFlowerPositionChange: (flowerId: string, position: { x: number; y: number }) => void;
 }
 
 export default function TopDownGarden({
   garden,
   bedPositions,
+  flowerPositions,
   onBedPositionChange,
+  onFlowerPositionChange,
 }: TopDownGardenProps) {
   const { viewW, viewH, centerX, centerY, tileSize, margin } = GARDEN;
   const cols = Math.ceil(viewW / tileSize);
@@ -117,7 +121,9 @@ export default function TopDownGarden({
             key={`${bed.name}-${i}`}
             bed={bed}
             position={position}
+            flowerPositions={flowerPositions}
             onPositionChange={(next) => onBedPositionChange(bed.name, next)}
+            onFlowerPositionChange={onFlowerPositionChange}
           />
         );
       })}

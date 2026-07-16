@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DraggableGarden, { type DraggableGardenHandle } from "@/components/DraggableGarden";
 import TopDownGarden from "@/components/garden/TopDownGarden";
-import { mergeBedPositions, type BedPositions } from "@/components/garden/garden-utils";
+import { mergeBedPositions, mergeFlowerPositions, type BedPositions, type FlowerPositions } from "@/components/garden/garden-utils";
 import OnboardingPanel, {
   type OnboardingStepId,
 } from "@/components/onboarding/OnboardingPanel";
@@ -16,7 +16,7 @@ import {
   fetchSampleImage,
 } from "@/lib/api";
 import { buildPreviewGarden } from "@/lib/garden-preview";
-import type { AnalysisResult, PostEntry } from "@/lib/types";
+import type { AnalysisResult, PostEntry, PostTagSource } from "@/lib/types";
 
 export default function Home() {
   const gardenRef = useRef<DraggableGardenHandle>(null);
@@ -29,21 +29,44 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bedPositions, setBedPositions] = useState<BedPositions>({});
+  const [flowerPositions, setFlowerPositions] = useState<FlowerPositions>({});
 
   const displayGarden = useMemo(
     () => result?.garden ?? buildPreviewGarden(intendedThemes, posts),
     [result, intendedThemes, posts]
   );
 
+  const resolvedFlowerPositions = useMemo(
+    () => mergeFlowerPositions(displayGarden, flowerPositions),
+    [displayGarden, flowerPositions]
+  );
+
   useEffect(() => {
     setBedPositions((prev) => mergeBedPositions(displayGarden, prev));
   }, [displayGarden]);
+
+  useEffect(() => {
+    const themes = activeThemes();
+    if (!themes.length) return;
+
+    posts.forEach((post) => {
+      if (post.fetchStatus === "success" && post.text.trim() && post.tagStatus === "idle") {
+        void runClassification(post.id, post.text);
+      }
+    });
+    // Classify fetched posts once themes are available.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intendedThemes]);
 
   const gardenBedNames = useMemo(() => displayGarden.map((bed) => bed.name), [displayGarden]);
 
   const handleBedPositionChange = (bedName: string, position: { x: number; y: number }) => {
     setBedPositions((prev) => ({ ...prev, [bedName]: position }));
   };
+
+  const handleFlowerPositionChange = useCallback((flowerId: string, position: { x: number; y: number }) => {
+    setFlowerPositions((prev) => ({ ...prev, [flowerId]: position }));
+  }, []);
 
   const activeThemes = () =>
     intendedThemes.map((t) => t.trim()).filter(Boolean);
@@ -118,13 +141,27 @@ export default function Home() {
 
     try {
       const themes = activeThemes();
+      const readyPosts = posts.filter(
+        (post) => post.fetchStatus === "success" && post.text.trim() && post.previewUrl
+      );
+
+      if (!readyPosts.length) {
+        throw new Error("Fetch at least one post before analyzing your garden.");
+      }
+
       const formData = new FormData();
       formData.append("intended_themes", JSON.stringify(themes));
       formData.append("current_topics", currentTopics);
       formData.append("natural_tendencies", naturalTendencies);
       formData.append(
-        "post_urls",
-        JSON.stringify(posts.map((p) => p.linkedinUrl.trim()))
+        "posts",
+        JSON.stringify(
+          readyPosts.map((post) => ({
+            text: post.text.trim(),
+            image_data_url: post.previewUrl,
+            linkedin_url: post.linkedinUrl.trim(),
+          }))
+        )
       );
 
       const analysis = await analyzeContent(formData);
@@ -163,8 +200,15 @@ export default function Home() {
             previewUrl: dataUrl,
             fetchStatus: "success" as const,
             fetchError: null,
-            tag: null,
-            tagStatus: "idle" as const,
+            tag: p.category
+              ? {
+                  category: p.category,
+                  source: (p.source === "intended" ? "intended" : "other") as PostTagSource,
+                  confidence: 1,
+                  reasoning: "Sample dataset",
+                }
+              : null,
+            tagStatus: p.category ? ("success" as const) : ("idle" as const),
           };
         })
       );
@@ -187,7 +231,9 @@ export default function Home() {
         <TopDownGarden
           garden={displayGarden}
           bedPositions={bedPositions}
+          flowerPositions={resolvedFlowerPositions}
           onBedPositionChange={handleBedPositionChange}
+          onFlowerPositionChange={handleFlowerPositionChange}
         />
       </DraggableGarden>
 
