@@ -39,13 +39,15 @@ def validate_linkedin_url(url: str) -> str:
     if not cleaned:
         raise LinkedInExtractionError("URL is required")
 
+    # Normalize scheme before host parsing so bare "www.linkedin.com/..." URLs
+    # still yield a hostname (urlparse treats them as path-only otherwise).
+    if "://" not in cleaned:
+        cleaned = f"https://{cleaned}"
+
     parsed = urlparse(cleaned)
     host = (parsed.hostname or "").lower()
     if host not in LINKEDIN_HOSTS and not host.endswith(".linkedin.com"):
         raise LinkedInExtractionError("URL must be a LinkedIn post URL")
-
-    if not parsed.scheme:
-        cleaned = f"https://{cleaned}"
 
     return cleaned
 
