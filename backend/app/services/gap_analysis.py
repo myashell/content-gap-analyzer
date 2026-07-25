@@ -101,7 +101,10 @@ def analyze_gaps(
         alignment_scores.append(alignment)
         state = _intended_garden_state(count, total_posts, expected_share)
 
-        if count > 0 and (count / total_posts) > max(0.45, expected_share * 1.5):
+        # Overrepresented if either absolute share (>45%) or relative share
+        # (>1.5× fair share) is exceeded — matching the documented OR rule.
+        share = count / total_posts if total_posts else 0.0
+        if count > 0 and (share > 0.45 or share > expected_share * 1.5):
             state = "weed"
 
         theme_beds.append(

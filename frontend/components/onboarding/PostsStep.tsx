@@ -27,8 +27,15 @@ function isPostUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
   try {
-    const host = new URL(trimmed).hostname.toLowerCase();
-    return host.includes("linkedin.com") || host === "lnkd.in";
+    // Mirror backend: allow bare LinkedIn hosts without an explicit scheme.
+    const withScheme = trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+    const host = new URL(withScheme).hostname.toLowerCase();
+    return (
+      host === "linkedin.com" ||
+      host === "www.linkedin.com" ||
+      host === "lnkd.in" ||
+      host.endsWith(".linkedin.com")
+    );
   } catch {
     return false;
   }
