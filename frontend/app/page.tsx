@@ -71,12 +71,8 @@ export default function Home() {
   const activeThemes = () =>
     intendedThemes.map((t) => t.trim()).filter(Boolean);
 
-  const runClassification = async (
-    id: string,
-    text: string,
-    themesOverride?: string[]
-  ) => {
-    const themes = themesOverride ?? activeThemes();
+  const runClassification = async (id: string, text: string) => {
+    const themes = activeThemes();
     if (!themes.length || !text.trim()) return;
 
     setPosts((current) =>
