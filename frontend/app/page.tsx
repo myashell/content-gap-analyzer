@@ -84,15 +84,18 @@ export default function Home() {
     try {
       const tag = await classifyPost(text, themes);
       setPosts((current) =>
-        current.map((post) =>
-          post.id === id ? { ...post, tag, tagStatus: "success" } : post
-        )
+        current.map((post) => {
+          // Ignore stale responses if the post text changed while classifying.
+          if (post.id !== id || post.text !== text) return post;
+          return { ...post, tag, tagStatus: "success" };
+        })
       );
     } catch {
       setPosts((current) =>
-        current.map((post) =>
-          post.id === id ? { ...post, tagStatus: "error", tag: null } : post
-        )
+        current.map((post) => {
+          if (post.id !== id || post.text !== text) return post;
+          return { ...post, tagStatus: "error", tag: null };
+        })
       );
     }
   };
@@ -181,9 +184,6 @@ export default function Home() {
 
     try {
       const sample = await fetchSample();
-      setIntendedThemes(sample.intendedThemes);
-      setCurrentTopics(sample.currentTopics);
-      setNaturalTendencies(sample.naturalTendencies);
 
       const loadedPosts: PostEntry[] = await Promise.all(
         sample.posts.map(async (p) => {
@@ -212,12 +212,16 @@ export default function Home() {
           };
         })
       );
+
+      // Apply sample inputs together so the themes effect does not reclassify
+      // whatever posts were on screen during image loading. Keep bundled sample
+      // category tags — reclassifying here used to overwrite them with results
+      // from the previous render's intendedThemes (setState had not flushed).
+      setIntendedThemes(sample.intendedThemes);
+      setCurrentTopics(sample.currentTopics);
+      setNaturalTendencies(sample.naturalTendencies);
       setPosts(loadedPosts);
       setStep(3);
-
-      await Promise.all(
-        loadedPosts.map((post) => runClassification(post.id, post.text))
-      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load sample");
     } finally {
